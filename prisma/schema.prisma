@@ -1,0 +1,134 @@
+// Veil Mail Ghost Integration Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Connected Ghost sites
+model Site {
+  id              String   @id @default(cuid())
+  ghostUrl        String   @unique
+  ghostAdminApiKey String
+  ghostContentApiKey String?
+
+  // Integration API key (for external access)
+  apiKey          String?  @unique
+
+  // Veil Mail configuration
+  veilApiKey      String?
+  veilAudienceId  String?
+
+  // Settings
+  isActive        Boolean  @default(true)
+  syncMembers     Boolean  @default(true)
+  syncPaidOnly    Boolean  @default(false)
+  sendNewPostEmails Boolean @default(false)
+  postEmailTemplateId String?
+  welcomeEmailTemplateId String?
+
+  // Webhook secret for verification
+  webhookSecret   String?
+
+  // Relations
+  memberSyncs     MemberSync[]
+  postNotifications PostNotification[]
+  syncLogs        SyncLog[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([apiKey])
+}
+
+// Member sync records
+model MemberSync {
+  id              String   @id @default(cuid())
+  siteId          String
+  site            Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  // Ghost member data
+  ghostMemberId   String
+  email           String
+  name            String?
+  status          String   // free, paid, comped
+  paid            Boolean  @default(false)
+
+  // Veil Mail sync
+  subscriberId    String?
+  syncStatus      SyncStatus @default(PENDING)
+  syncError       String?
+  syncedAt        DateTime?
+  unsubscribedAt  DateTime?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([siteId, ghostMemberId])
+  @@index([siteId, syncStatus])
+  @@index([email])
+}
+
+// Post notification records
+model PostNotification {
+  id              String   @id @default(cuid())
+  siteId          String
+  site            Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  // Ghost post data
+  ghostPostId     String
+  postTitle       String
+  postSlug        String
+  publishedAt     DateTime?
+
+  // Email sending
+  recipientCount  Int      @default(0)
+  veilEmailId     String?
+  sendStatus      SyncStatus @default(PENDING)
+  sendError       String?
+  sentAt          DateTime?
+
+  createdAt       DateTime @default(now())
+
+  @@unique([siteId, ghostPostId])
+  @@index([siteId, sendStatus])
+}
+
+// Sync operation logs
+model SyncLog {
+  id              String   @id @default(cuid())
+  siteId          String
+  site            Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  // Sync details
+  type            SyncType
+  status          SyncStatus
+  totalRecords    Int      @default(0)
+  successCount    Int      @default(0)
+  errorCount      Int      @default(0)
+  errorMessage    String?
+
+  startedAt       DateTime @default(now())
+  completedAt     DateTime?
+
+  @@index([siteId, type])
+  @@index([startedAt])
+}
+
+enum SyncStatus {
+  PENDING
+  IN_PROGRESS
+  SYNCED
+  FAILED
+}
+
+enum SyncType {
+  MEMBER_FULL_SYNC
+  MEMBER_WEBHOOK
+  POST_NOTIFICATION
+  SCHEDULED_SYNC
+}
