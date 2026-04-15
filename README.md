@@ -1,6 +1,10 @@
 # Veil Mail Ghost Integration
 
-A backend service that connects Ghost publishing platform with Veil Mail for member sync and newsletter emails.
+A backend service that connects the [Ghost](https://ghost.org) publishing platform with [Veil Mail](https://veilmail.xyz) for member sync, welcome emails, and newsletter delivery — with automatic PII protection and CASL/GDPR compliance out of the box.
+
+> **Use this if you run a Ghost publication and want to send newsletters through Veil Mail** instead of Mailgun (Ghost's default) or another provider. Veil Mail adds automatic PII scanning, CASL consent tracking, A/B testing for newsletters, and subscription topic management — features Ghost's built-in Mailgun integration doesn't offer.
+>
+> **Related:** [Veil Mail product](https://veilmail.xyz) · [Node.js SDK](https://github.com/Resonia-Health/veilmail-node) · [Mailgun migration guide](https://veilmail.xyz/docs/guides/migrate-mailgun)
 
 ## Features
 
